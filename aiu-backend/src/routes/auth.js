@@ -2,9 +2,17 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { dbGet, dbRun } = require('../config/db');
-const { authenticateToken, JWT_SECRET } = require('../middleware/auth');
+const { authenticateToken, isAdmin, ADMIN_EMAIL, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
+
+const signToken = (user) => jwt.sign(
+  { id: user.id, name: user.name, email: user.email, tv: user.token_version },
+  JWT_SECRET,
+  { expiresIn: '7d' }
+);
+
+const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, isAdmin: isAdmin(user) });
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
@@ -18,12 +26,14 @@ router.post('/register', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
+    // The admin has nobody to approve them
+    const status = normalizedEmail === ADMIN_EMAIL ? 'approved' : 'pending';
     const result = await dbRun(
-      'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
-      [name, normalizedEmail, password_hash]
+      'INSERT INTO users (name, email, password_hash, status) VALUES (?, ?, ?, ?)',
+      [name, normalizedEmail, password_hash, status]
     );
 
-    const user = await dbGet('SELECT id, name, email, created_at FROM users WHERE id = ?', [result.lastID]);
+    const user = await dbGet('SELECT id, name, email, status, created_at FROM users WHERE id = ?', [result.lastID]);
     res.status(201).json(user);
   } catch (err) {
     if (err.code !== 'SQLITE_CONSTRAINT' || process.env.NODE_ENV !== 'test') {
@@ -49,8 +59,14 @@ router.post('/login', async (req, res) => {
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) return res.status(400).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
+    if (user.status === 'pending') {
+      return res.status(403).json({ error: 'Your account is awaiting admin approval' });
+    }
+    if (user.status !== 'approved') {
+      return res.status(403).json({ error: 'Your account has been deactivated' });
+    }
+
+    res.json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Internal server error' });
@@ -59,14 +75,7 @@ router.post('/login', async (req, res) => {
 
 // GET /api/auth/me
 router.get('/me', authenticateToken, async (req, res) => {
-  try {
-    const user = await dbGet('SELECT id, name, email FROM users WHERE id = ?', [req.user.id]);
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    res.json(user);
-  } catch (err) {
-    console.error('Error fetching user profile:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
+  res.json(publicUser(req.user));
 });
 
 // PUT /api/auth/me
@@ -97,6 +106,10 @@ router.put('/me', authenticateToken, async (req, res) => {
       if (!normalizedEmail) {
         return res.status(400).json({ error: 'Email cannot be empty' });
       }
+      // Admin rights follow the email, so it can't be claimed or given up here
+      if (normalizedEmail !== existingUser.email && (isAdmin(existingUser) || normalizedEmail === ADMIN_EMAIL)) {
+        return res.status(400).json({ error: 'The admin email cannot be changed or claimed' });
+      }
       // Check if email already in use by another user
       const emailUser = await dbGet('SELECT id FROM users WHERE email = ? AND id != ?', [normalizedEmail, userId]);
       if (emailUser) {
@@ -123,10 +136,9 @@ router.put('/me', authenticateToken, async (req, res) => {
     const sql = `UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`;
     await dbRun(sql, params);
 
-    const updatedUser = await dbGet('SELECT id, name, email FROM users WHERE id = ?', [userId]);
-    const token = jwt.sign({ id: updatedUser.id, name: updatedUser.name, email: updatedUser.email }, JWT_SECRET, { expiresIn: '7d' });
+    const updatedUser = await dbGet('SELECT * FROM users WHERE id = ?', [userId]);
 
-    res.json({ token, user: updatedUser });
+    res.json({ token: signToken(updatedUser), user: publicUser(updatedUser) });
   } catch (err) {
     console.error('Error updating user profile:', err);
     res.status(500).json({ error: 'Internal server error' });

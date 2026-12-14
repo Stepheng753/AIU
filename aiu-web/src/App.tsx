@@ -3,8 +3,10 @@ import { Menu, X } from 'lucide-react';
 import './App.css';
 import InkReveal from './components/ui/ink-reveal';
 import UserSettings from './components/UserSettings';
+import AdminPanel from './components/AdminPanel';
 import ThemesView from './components/ThemesView';
 import AuthView from './components/AuthView';
+import LandingPage from './components/LandingPage';
 import HistoryView from './components/HistoryView';
 import ChatView from './components/ChatView';
 import { parseUTCTimestamp, renderMessageText } from './utils/helpers';
@@ -18,6 +20,7 @@ export interface UserProfile {
   id: number;
   name: string;
   email: string;
+  isAdmin: boolean;
 }
 
 export interface QAPair {
@@ -42,9 +45,15 @@ function App() {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
   const [user, setUser] = useState<UserProfile | null>(null);
 
+  // Signed-out screen: landing page until the visitor picks login or register
+  const [authView, setAuthView] = useState<'login' | 'register' | null>(null);
+
   // Dashboard Sub-Views State
-  const [dashboardView, setDashboardView] = useState<'chat' | 'history' | 'themes' | 'settings'>('chat');
+  const [dashboardView, setDashboardView] = useState<'chat' | 'history' | 'themes' | 'settings' | 'admin'>('chat');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Pending signup requests, shown to the admin as a badge
+  const [pendingCount, setPendingCount] = useState(0);
 
   // Dashboard & History States
   const [history, setHistory] = useState<QAPair[]>([]);
@@ -120,6 +129,30 @@ function App() {
     }
   }, [user]);
 
+  // Check for new requests while the admin is signed in
+  useEffect(() => {
+    if (!user?.isAdmin) {
+      setPendingCount(0);
+      return;
+    }
+    const checkPending = async () => {
+      try {
+        const res = await fetch(`${API_URL}/admin/users`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const users: { status: string }[] = await res.json();
+          setPendingCount(users.filter((u) => u.status === 'pending').length);
+        }
+      } catch (err) {
+        console.error('Failed to check pending requests:', err);
+      }
+    };
+    checkPending();
+    const interval = setInterval(checkPending, 30000);
+    return () => clearInterval(interval);
+  }, [user, token]);
+
   const fetchUserProfile = async () => {
     try {
       if (!token) return;
@@ -131,22 +164,9 @@ function App() {
       if (res.ok) {
         const data = await res.json();
         setUser(data);
-      } else {
-        // Fallback to decode if API call is not successful
-        const base64Url = token.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(
-          window.atob(base64)
-            .split('')
-            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-            .join('')
-        );
-        const decoded = JSON.parse(jsonPayload);
-        setUser({
-          id: decoded.id,
-          email: decoded.email,
-          name: decoded.name || 'Developer User'
-        });
+      } else if (res.status === 401 || res.status === 403) {
+        // Stale token, or the account was deactivated
+        handleLogout();
       }
     } catch (err) {
       console.error('Failed to retrieve user profile:', err);
@@ -159,6 +179,9 @@ function App() {
     setToken(null);
     setUser(null);
     setSelectedCategory(null);
+    setAuthView(null);
+    setDashboardView('chat');
+    setHistory([]);
   };
 
   const deletePair = async (id: number) => {
@@ -192,11 +215,16 @@ function App() {
   };
 
   if (!token) {
+    if (!authView) {
+      return <LandingPage computedMaskColor={computedMaskColor} onSelect={setAuthView} />;
+    }
     return (
       <AuthView
         apiURL={API_URL}
         computedMaskColor={computedMaskColor}
         onAuthSuccess={handleAuthSuccess}
+        initialView={authView}
+        onBack={() => setAuthView(null)}
       />
     );
   }
@@ -213,6 +241,9 @@ function App() {
             title={isMenuOpen ? "Close menu" : "Open menu"}
           >
             {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {!isMenuOpen && pendingCount > 0 && (
+              <span className="pending-dot" aria-label="Pending requests" />
+            )}
           </button>
 
           <h1
@@ -260,6 +291,18 @@ function App() {
               >
                 User Settings
               </div>
+              {user?.isAdmin && (
+                <>
+                  <div className="nav-menu-divider"></div>
+                  <div
+                    className={`nav-menu-item ${dashboardView === 'admin' ? 'active' : ''}`}
+                    onClick={() => { setDashboardView('admin'); setIsMenuOpen(false); }}
+                  >
+                    Admin
+                    {pendingCount > 0 && <span className="pending-badge">{pendingCount}</span>}
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             /* Active view content */
@@ -296,6 +339,15 @@ function App() {
                   setTheme={setTheme}
                   activeTheme={activeTheme}
                   setActiveTheme={setActiveTheme}
+                />
+              )}
+
+              {dashboardView === 'admin' && user?.isAdmin && (
+                <AdminPanel
+                  adminId={user.id}
+                  token={token}
+                  apiURL={API_URL}
+                  onPendingChange={setPendingCount}
                 />
               )}
 

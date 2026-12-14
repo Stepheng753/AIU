@@ -42,23 +42,27 @@ describe('App Component Auth Unit Tests', () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it('should render the login card by default', () => {
+  it('should render the landing page by default', () => {
     render(<App />);
-    
-    const logoHeaders = screen.getAllByText(/AIU/i);
-    expect(logoHeaders.length).toBeGreaterThan(0);
-    expect(screen.getByPlaceholderText('you@domain.com')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
+
     expect(screen.getByRole('button', { name: 'Log In' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request Access' })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('you@domain.com')).not.toBeInTheDocument();
   });
 
-  it('should switch to registration view when clicking register link', () => {
+  it('should open the login card from the landing page', () => {
     render(<App />);
-    
-    const registerLink = screen.getByText('Register here');
-    fireEvent.click(registerLink);
-    
+    fireEvent.click(screen.getByRole('button', { name: 'Log In' }));
+
+    expect(screen.getByPlaceholderText('you@domain.com')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
+  });
+
+  it('should open the registration view from the landing page', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Request Access' }));
+
     expect(screen.getByPlaceholderText('John Doe')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Register Account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request Access' })).toBeInTheDocument();
   });
 });

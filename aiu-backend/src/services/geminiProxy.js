@@ -1,15 +1,14 @@
 const WebSocket = require('ws');
-const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { dbGet, dbAll } = require('../config/db');
-const { JWT_SECRET } = require('../middleware/auth');
+const { verifyToken } = require('../middleware/auth');
 
 function setupGeminiProxy(server) {
   const wss = new WebSocket.Server({ server });
 
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', async (ws, req) => {
     // Authenticate WebSocket connection via query string
     const url = new URL(req.url, `http://${req.headers.host}`);
     const token = url.searchParams.get('token');
@@ -22,14 +21,14 @@ function setupGeminiProxy(server) {
       return;
     }
 
-    let userId;
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET);
-      userId = decoded.id;
-    } catch (err) {
+    const user = await verifyToken(token).catch(() => null);
+    if (!user) {
       ws.close(1008, 'Invalid token');
       return;
     }
+    const userId = user.id;
+    // The client may have hung up during the lookup
+    if (ws.readyState !== WebSocket.OPEN) return;
 
     if (!process.env.GEMINI_API_KEY) {
       console.error('GEMINI_API_KEY is not configured');

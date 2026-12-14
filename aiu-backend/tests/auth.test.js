@@ -4,6 +4,7 @@ process.env.GEMINI_API_KEY = 'test_secret_key';
 
 const request = require('supertest');
 const { app, server, db } = require('../src/index');
+const { dbRun } = require('../src/config/db');
 
 describe('Authentication Endpoints Tests', () => {
   let userToken = '';
@@ -50,6 +51,8 @@ describe('Authentication Endpoints Tests', () => {
   });
 
   it('should login successfully and return a token', async () => {
+    await dbRun("UPDATE users SET status = 'approved'");
+
     const res = await request(app)
       .post('/api/auth/login')
       .send({

@@ -2,14 +2,9 @@ import { useState, useEffect } from 'react';
 import { parseColorToRgb, getContrastMaskColor } from '../themes/registry';
 
 export const useTheme = () => {
-  // Theme mode state (light/dark) defaulting to system theme
+  // Theme mode state (light/dark) defaulting to light
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const stored = localStorage.getItem('theme');
-    if (stored === 'light' || stored === 'dark') return stored;
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return 'light';
+    return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
   });
 
   // Active theme state (maps to the custom CSS theme stylesheet)

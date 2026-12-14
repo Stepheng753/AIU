@@ -23,6 +23,20 @@ sequenceDiagram
 
 ---
 
+### Approval Wall & Admin
+
+New accounts are stored as `pending` and cannot log in until the admin approves them. The admin is the account whose email matches `ADMIN_EMAIL` (default `stepheng753@gmail.com`); it is approved on registration. Deactivated accounts lose access immediately, since every HTTP and WebSocket request re-checks the database.
+
+Admin-only routes (`Authorization: Bearer <JWT>`):
+
+| Route | Purpose |
+| :--- | :--- |
+| `GET /api/admin/users` | List accounts and pending requests. |
+| `PUT /api/admin/users/:id` | Set `status` (`approved` / `deactivated`) and/or `password`. |
+| `DELETE /api/admin/users/:id` | Reject (delete) a pending request. |
+
+---
+
 ## 2. Flow: Authentication & Login
 
 ```mermaid

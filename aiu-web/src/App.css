@@ -269,12 +269,125 @@ body {
 .error-banner {
   background-color: rgba(239, 68, 68, 0.15);
   border: 1px solid var(--error-color);
-  color: #fca5a5;
+  color: #991b1b;
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 20px;
   font-size: 14px;
   text-align: left;
+}
+
+.landing-card {
+  max-width: 480px;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.landing-features {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.landing-features li {
+  display: flex;
+  gap: 14px;
+  color: var(--accent-color);
+}
+
+.landing-features svg {
+  flex-shrink: 0;
+}
+
+.landing-features strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.landing-features span {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.auth-btn.landing-secondary-btn {
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.admin-user {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.admin-user-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 140px;
+}
+
+.admin-user-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-user-email {
+  font-size: 14px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.admin-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-archive-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pending-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--error-color);
+}
+
+.pending-badge {
+  display: inline-block;
+  margin-left: 8px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: var(--error-color);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
 }
 
 /* Dashboard View styling */
@@ -351,6 +464,7 @@ body {
 }
 
 .menu-toggle-btn {
+  position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
@@ -755,6 +869,8 @@ body {
   flex-direction: column;
   gap: 24px;
   box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .settings-field-group {
@@ -864,7 +980,7 @@ body {
 .success-banner {
   background-color: rgba(16, 185, 129, 0.15);
   border: 1px solid var(--success-color);
-  color: #a7f3d0;
+  color: #065f46;
   padding: 12px;
   border-radius: 8px;
   font-size: 14px;
@@ -872,9 +988,12 @@ body {
   margin-bottom: 10px;
 }
 
-.light .success-banner {
-  color: #065f46;
-  background-color: #ecfdf5;
+.dark .error-banner {
+  color: #fca5a5;
+}
+
+.dark .success-banner {
+  color: #a7f3d0;
 }
 
 .mic-toggle-btn {

@@ -48,6 +48,8 @@ async function initDb() {
         name TEXT NOT NULL,
         email TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'approved',
+        token_version INTEGER NOT NULL DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
@@ -63,6 +65,15 @@ async function initDb() {
         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    // Migration: accounts that predate the approval wall stay approved
+    const userColumns = (await dbAll("PRAGMA table_info(users);")).map(col => col.name);
+    if (!userColumns.includes('status')) {
+      await dbRun("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'approved';");
+    }
+    if (!userColumns.includes('token_version')) {
+      await dbRun("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0;");
+    }
 
     // Perform database migration: check if 'category' column exists on 'qa_pairs' table
     const columns = await dbAll("PRAGMA table_info(qa_pairs);");

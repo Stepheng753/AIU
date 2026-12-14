@@ -15,6 +15,8 @@ Stores user profile information and credentials.
 | `name` | `TEXT` | `NOT NULL` | The user's display name. |
 | `email` | `TEXT` | `UNIQUE NOT NULL` | The user's email address (normalized to lowercase). |
 | `password_hash` | `TEXT` | `NOT NULL` | Bcrypt-hashed password. |
+| `status` | `TEXT` | `NOT NULL DEFAULT 'approved'` | `pending`, `approved` or `deactivated`. New registrations are inserted as `pending`. |
+| `token_version` | `INTEGER` | `NOT NULL DEFAULT 0` | Bumped on an admin password reset to invalidate old tokens. |
 | `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Registration timestamp. |
 | `updated_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Last profile update timestamp. |
 
@@ -25,6 +27,8 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'approved',
+  token_version INTEGER NOT NULL DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -65,7 +69,7 @@ CREATE TABLE IF NOT EXISTS qa_pairs (
   ```sql
   PRAGMA foreign_keys = ON;
   ```
-- **Automatic Migration**: The backend dynamically checks the schema on boot and applies a schema patch via `ALTER TABLE` to add the `category` column to existing database files if it is missing.
+- **Automatic Migration**: The backend dynamically checks the schema on boot and applies a schema patch via `ALTER TABLE` to add missing columns (`category`, `status`, `token_version`) to existing database files. Accounts that predate the approval wall remain `approved`.
 
 ---
 

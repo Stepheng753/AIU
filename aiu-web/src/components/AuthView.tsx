@@ -7,14 +7,19 @@ interface AuthViewProps {
   apiURL: string;
   computedMaskColor: [number, number, number];
   onAuthSuccess: (token: string, user: UserProfile) => void;
+  initialView: 'login' | 'register';
+  onBack: () => void;
 }
 
 export default function AuthView({
   apiURL,
   computedMaskColor,
-  onAuthSuccess
+  onAuthSuccess,
+  initialView,
+  onBack
 }: AuthViewProps) {
-  const [currentView, setCurrentView] = useState<'login' | 'register'>('login');
+  const [currentView, setCurrentView] = useState<'login' | 'register'>(initialView);
+  const [notice, setNotice] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [regName, setRegName] = useState('');
@@ -25,6 +30,7 @@ export default function AuthView({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setNotice('');
     try {
       const res = await fetch(`${apiURL}/auth/login`, {
         method: 'POST',
@@ -54,6 +60,9 @@ export default function AuthView({
       const data = await res.json();
       if (res.ok) {
         // Automatically transfer to login screen with prefilled email
+        if (data.status === 'pending') {
+          setNotice('Request sent. You can log in once the admin approves your account.');
+        }
         setLoginEmail(regEmail);
         setCurrentView('login');
         setRegName('');
@@ -85,6 +94,8 @@ export default function AuthView({
             <span>{authError}</span>
           </div>
         )}
+
+        {notice && <div className="success-banner">{notice}</div>}
 
         {currentView === 'login' ? (
           <form onSubmit={handleLogin}>
@@ -181,7 +192,7 @@ export default function AuthView({
                 />
               </div>
             </div>
-            <button type="submit" className="auth-btn">Register Account</button>
+            <button type="submit" className="auth-btn">Request Access</button>
           </form>
         )}
 
@@ -189,8 +200,8 @@ export default function AuthView({
           {currentView === 'login' ? (
             <>
               New to the platform?{' '}
-              <span className="auth-link" onClick={() => { setCurrentView('register'); setAuthError(''); }}>
-                Register here
+              <span className="auth-link" onClick={() => { setCurrentView('register'); setAuthError(''); setNotice(''); }}>
+                Request access
               </span>
             </>
           ) : (
@@ -201,6 +212,9 @@ export default function AuthView({
               </span>
             </>
           )}
+          <div>
+            <span className="auth-link" onClick={onBack}>Back to home</span>
+          </div>
         </div>
       </div>
     </div>

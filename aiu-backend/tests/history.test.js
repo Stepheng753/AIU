@@ -4,6 +4,7 @@ process.env.GEMINI_API_KEY = 'test_secret_key';
 
 const request = require('supertest');
 const { app, server, db } = require('../src/index');
+const { dbRun } = require('../src/config/db');
 
 describe('Protected Q&A History Endpoints Tests', () => {
   let userToken = '';
@@ -21,6 +22,8 @@ describe('Protected Q&A History Endpoints Tests', () => {
         email: 'history@test.com',
         password: 'password123'
       });
+
+    await dbRun("UPDATE users SET status = 'approved'");
 
     // Log the user in to retrieve token
     const res = await request(app)
