@@ -61,3 +61,12 @@ We use JSON Web Tokens (JWTs) instead of passing usernames and passwords on ever
 - To simplify environment management, the backend uses **`GEMINI_API_KEY`** (or a fallback string during tests/local fallback) as the cryptographic key to sign and verify client tokens.
 - Using a private, server-only secret like the `GEMINI_API_KEY` ensures tokens cannot be forged or tampered with by clients.
 - Storing a consistent `GEMINI_API_KEY` in the local `.env` file also prevents developer logout loops during server hot-reloads/restarts.
+
+---
+
+## Gmail Notifications (access requests)
+
+The backend emails the admin through the Gmail API when someone requests access. Both files live in the git-ignored `aiu-backend/keys/`:
+
+- `google_oauth.json`: the Google OAuth client, used only by the setup script.
+- `gmail_token.json`: created by `node scripts/authorize_gmail.js` (send-only scope). Copy it to the same folder on the server. Without it, registration still works and no email is sent.

@@ -3,6 +3,9 @@ process.env.DATABASE_PATH = ':memory:';
 process.env.GEMINI_API_KEY = 'test_secret_key';
 process.env.ADMIN_EMAIL = 'admin@test.com';
 
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const request = require('supertest');
 const { app, server, db } = require('../src/index');
 
@@ -36,6 +39,26 @@ describe('Approval Wall and Admin Endpoints Tests', () => {
     userId = res.body.id;
 
     expect((await login('user@test.com')).status).toBe(403);
+  });
+
+  it('should email the admin about a new request', async () => {
+    const tokenPath = path.join(os.tmpdir(), `gmail_token_${process.pid}.json`);
+    fs.writeFileSync(tokenPath, '{}');
+    process.env.GMAIL_TOKEN_PATH = tokenPath;
+    const fetchSpy = jest.spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: true, json: async () => ({ access_token: 'x' }) });
+
+    await register('mail@test.com');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const { raw } = JSON.parse(fetchSpy.mock.calls[1][1].body);
+    const message = Buffer.from(raw, 'base64url').toString();
+    expect(message).toContain('To: admin@test.com');
+    expect(Buffer.from(message.split('\r\n\r\n')[1], 'base64').toString()).toContain('mail@test.com');
+
+    fetchSpy.mockRestore();
+    delete process.env.GMAIL_TOKEN_PATH;
+    fs.unlinkSync(tokenPath);
   });
 
   it('should let the admin approve a request', async () => {

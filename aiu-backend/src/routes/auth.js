@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { dbGet, dbRun } = require('../config/db');
+const { sendEmail } = require('../services/mailer');
 const { authenticateToken, isAdmin, ADMIN_EMAIL, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
@@ -34,6 +35,15 @@ router.post('/register', async (req, res) => {
     );
 
     const user = await dbGet('SELECT id, name, email, status, created_at FROM users WHERE id = ?', [result.lastID]);
+    if (status === 'pending') {
+      // Not awaited: a mail problem must not fail or slow the registration
+      sendEmail(
+        ADMIN_EMAIL,
+        'New AIU access request',
+        `${user.name} (${user.email}) requested access.\n\nApprove or reject it under Admin: https://AIU.stepheng753.com`
+      ).catch((err) => console.error('Failed to send access request email:', err.message));
+    }
+
     res.status(201).json(user);
   } catch (err) {
     if (err.code !== 'SQLITE_CONSTRAINT' || process.env.NODE_ENV !== 'test') {
