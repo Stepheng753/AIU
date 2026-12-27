@@ -15,9 +15,8 @@ When tasked with verifying E2E system flows:
 
 1. **Locate Test Specs**: Scan the directory `docs/testing/agent/` for test files.
 2. **Launch Dev Servers**:
-   - Ensure the backend server is listening on port `3001`.
-   - Ensure the Vite dev server is running on port `5173`.
-3. **Execute via Subagent**: Call the `browser_subagent` tool. In the `Task` description, copy and paste the E2E verification steps described in `docs/testing/agent/` (e.g. `onboarding-auth-e2e.md` or `voice-handshake-e2e.md`).
+   - Run `./scripts/system.sh --dev` (backend on port `3001`, Vite on `5173`).
+3. **Execute via Subagent**: Call the `browser_subagent` tool. In the `Task` description, copy and paste the E2E verification steps described in `docs/testing/agent/` (e.g. `ONBOARDING_AUTH_E2E.md` or `VOICE_HANDSHAKE_E2E.md`).
 4. **Analyze Results**: Read the DOM content and examine the subagent report.
 5. **Report Status**: Return a detailed success or error log summarizing the state of the interface elements and network handshakes.
 

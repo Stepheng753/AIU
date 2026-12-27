@@ -18,35 +18,28 @@ If you have `sqlite3` installed, query tables directly from the command line:
 
 - **List All Registered Users**:
   ```bash
-  sqlite3 aiu-backend/aiu.db "SELECT id, name, email, created_at FROM users;"
+  sqlite3 backend/data/aiu.db "SELECT id, name, email, created_at FROM users;"
   ```
 
 - **List Saved Dialogue Pairs for a User (e.g. User ID 1)**:
   ```bash
-  sqlite3 aiu-backend/aiu.db "SELECT id, question, answer, timestamp FROM qa_pairs WHERE user_id = 1;"
+  sqlite3 backend/data/aiu.db "SELECT id, question, answer, timestamp FROM qa_pairs WHERE user_id = 1;"
   ```
 
 - **Truncate Saved History for All Users**:
   ```bash
-  sqlite3 aiu-backend/aiu.db "DELETE FROM qa_pairs;"
+  sqlite3 backend/data/aiu.db "DELETE FROM qa_pairs;"
   ```
 
 ---
 
 ## 2. Enabling Foreign Keys
 
-By default, SQLite does not enforce foreign key constraints (such as `ON DELETE CASCADE`) unless explicitly configured. You must run this command immediately after opening any database connection in your Node.js code:
+SQLite does not enforce foreign keys (such as `ON DELETE CASCADE`) unless each connection enables them. `connect()` in `backend/app/db.py` does this, so open the database through it:
 
-```javascript
-const sqlite3 = require('sqlite3').verbose();
-const db = new sqlite3.Database('./aiu.db', (err) => {
-  if (err) return console.error('Database connection error:', err);
-  
-  // Enable foreign keys
-  db.run('PRAGMA foreign_keys = ON;', (pragmaErr) => {
-    if (pragmaErr) console.error('Failed to enable foreign keys:', pragmaErr);
-  });
-});
+```python
+conn = sqlite3.connect(path, isolation_level=None)
+conn.execute("PRAGMA foreign_keys = ON")
 ```
 
 ---
@@ -67,8 +60,8 @@ When moving from local development to production, you will migrate the SQLite da
 1. **Dump SQLite Data**:
    Extract SQLite database insert scripts (filtered for compatible syntax):
    ```bash
-   sqlite3 aiu-backend/aiu.db .dump > sqlite_dump.sql
+   sqlite3 backend/data/aiu.db .dump > sqlite_dump.sql
    ```
-2. **Spin Up Postgres**: Install `pg` client dependency and set `DATABASE_URL` in the environment.
+2. **Spin Up Postgres**: Add a PostgreSQL driver such as `psycopg` and keep the connection URL in `config/credentials/`.
 3. **Run Schema Definitions**: Execute the DDL schemas using the PostgreSQL client wrapper.
-4. **Restore Rows**: Load data using standard migration tools or write a custom Node script to read from SQLite and insert into PostgreSQL.
+4. **Restore Rows**: Load data using standard migration tools or write a custom Python script to read from SQLite and insert into PostgreSQL.

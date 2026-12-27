@@ -1,1 +1,18 @@
+# secrets and state
+config/credentials/
+backend/data/
+*.db
+*.db-*
 .env
+.env.*
+
+# dependencies and build output
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tsbuildinfo
+*.log
+.DS_Store
