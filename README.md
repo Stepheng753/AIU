@@ -97,7 +97,6 @@ Runs Vitest and the frontend build, then pytest against temporary databases with
 - [WebSocket protocol](docs/BFF_WEBSOCKET.md)
 - [Database schema](docs/DATABASE_SCHEMA.md)
 - Test plans: [manual](docs/testing/manual/), [agent](docs/testing/agent/)
-- Agent skills: [audio](.agents/skills/audio_processing/SKILL.md), [WebSocket debugging](.agents/skills/websocket_debugging/SKILL.md), [database](.agents/skills/database_management/SKILL.md), [E2E testing](.agents/skills/agent_test/SKILL.md)
 
 API reference while the server runs: `/api/docs`.
 
