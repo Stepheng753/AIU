@@ -9,9 +9,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
         with:
@@ -25,12 +22,9 @@ jobs:
           host: ${{ secrets.SERVER_IP }}
           username: flash-server
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: GEMINI_API_KEY
+          script_stop: true
           script: |
-            cd ~/Development/AIU
-            git pull origin main
-            chmod +x scripts/deploy_prod.sh
-            ./scripts/deploy_prod.sh
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
+            cd /home/flash-server/Development/AIU
+            git checkout -q main
+            git pull --ff-only origin main
+            docker compose up -d --build --wait
